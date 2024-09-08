@@ -1,163 +1,140 @@
-import { currentProfilePages } from "@/helpers/current-profile-pages";
+import type { NextApiRequest } from "next";
+
+import { currentProfilePages } from "@/lib/current-profile-pages";
+import type { NextApiResponseServerIo } from "@/types/server";
 import { db } from "@/lib/db";
-import { publisher } from "@/lib/redis";
-import { NextApiResponseServerIo } from "@/types/server";
 import { MemberRole } from "@prisma/client";
-import { NextApiRequest } from "next";
 
 export default async function handler(
-	req: NextApiRequest,
-	res: NextApiResponseServerIo,
+  req: NextApiRequest,
+  res: NextApiResponseServerIo
 ) {
-	if (req.method !== "DELETE" && req.method !== "PATCH") {
-		return res.status(405).json({ message: "Method not allowed" });
-	}
+  if (req.method !== "DELETE" && req.method !== "PATCH")
+    return res.status(405).json({ error: "Method not allowed." });
 
-	try {
-		const profile = await currentProfilePages(req);
-		const { conversationId, directMessageId } = req.query;
-		const { content } = req.body;
+  try {
+    const profile = await currentProfilePages(req);
 
-		if (!profile) {
-			return res.status(401).json({ error: "Unauthorized" });
-		}
+    const { directMessageId, conversationId } = req.query;
+    const { content } = req.body;
 
-		if (!conversationId || !directMessageId) {
-			return res.status(400).json({ message: "Bad request" });
-		}
+    if (!profile) return res.status(401).json({ error: "Unauthorized." });
+    if (!conversationId)
+      return res.status(400).json({ error: "Conversation ID is missing." });
 
-		const conversation = await db.conversation.findFirst({
-			where: {
-				id: conversationId as string,
-				OR: [
-					{
-						memberOne: {
-							profileId: profile.id,
-						},
-					},
-					{
-						memberTwo: {
-							profileId: profile.id,
-						},
-					},
-				],
-			},
-			include: {
-				memberOne: {
-					include: {
-						profile: true,
-					},
-				},
-				memberTwo: {
-					include: {
-						profile: true,
-					},
-				},
-			},
-		});
+    const conversation = await db.conversation.findFirst({
+      where: {
+        id: conversationId as string,
+        OR: [
+          {
+            memberOne: {
+              profileId: profile.id,
+            },
+          },
+          {
+            memberTwo: {
+              profileId: profile.id,
+            },
+          },
+        ],
+      },
+      include: {
+        memberOne: {
+          include: {
+            profile: true,
+          },
+        },
+        memberTwo: {
+          include: {
+            profile: true,
+          },
+        },
+      },
+    });
 
-		if (!conversation) {
-			return res.status(404).json({ message: "Conversation not found" });
-		}
+    if (!conversation)
+      return res.status(404).json({ error: "Conversation not found." });
 
-		const member =
-			conversation.memberOne.profileId === profile.id
-				? conversation.memberOne
-				: conversation.memberTwo;
+    const member =
+      conversation.memberOne.profileId === profile.id
+        ? conversation.memberOne
+        : conversation.memberTwo;
 
-		if (!member) {
-			return res.status(404).json({ message: "Member not found" });
-		}
+    if (!member) return res.status(404).json({ error: "Member not found." });
 
-		let directMessage = await db.directMessage.findFirst({
-			where: {
-				id: directMessageId as string,
-				conversationId: conversationId as string,
-			},
-			include: {
-				member: {
-					include: {
-						profile: true,
-					},
-				},
-			},
-		});
+    let directMessage = await db.directMessage.findFirst({
+      where: {
+        id: directMessageId as string,
+        conversationId: conversationId as string,
+      },
+      include: {
+        member: {
+          include: {
+            profile: true,
+          },
+        },
+      },
+    });
 
-		if (!directMessage || directMessage.deleted) {
-			return res.status(404).json({ message: "Message not found" });
-		}
+    if (!directMessage || directMessage.deleted)
+      return res.status(404).json({ error: "Message not found." });
 
-		const isAuthor = directMessage.memberId === member.id;
-		const isModerator = member.role === MemberRole.MODERATOR;
-		const isAdmin = member.role === MemberRole.ADMIN;
-		const canModify = isAuthor || isModerator || isAdmin;
+    const isMessageOwner = directMessage.memberId === member.id;
+    const isAdmin = member.role === MemberRole.ADMIN;
+    const isModerator = member.role === MemberRole.MODERATOR;
 
-		if (!canModify) {
-			return res.status(401).json({ message: "Unauthorized" });
-		}
+    const canModify = isMessageOwner || isAdmin || isModerator;
 
-		if (req.method === "DELETE") {
-			directMessage = await db.directMessage.update({
-				// soft delete
-				where: {
-					id: directMessageId as string,
-				},
-				data: {
-					deleted: true,
-					fileUrl: null,
-					content: "This message has been deleted.",
-				},
-				include: {
-					member: {
-						include: {
-							profile: true,
-						},
-					},
-				},
-			});
-		}
+    if (!canModify) return res.status(401).json({ error: "Unauthorized." });
 
-		if (req.method === "PATCH") {
-			if (!isAuthor) {
-				return res.status(401).json({ message: "Unauthorized" });
-			}
+    if (req.method === "DELETE") {
+      directMessage = await db.directMessage.update({
+        where: {
+          id: directMessageId as string,
+        },
+        data: {
+          fileUrl: null,
+          content: "This message has been deleted.",
+          deleted: true,
+        },
+        include: {
+          member: {
+            include: {
+              profile: true,
+            },
+          },
+        },
+      });
+    }
 
-			if (!content) {
-				return res.status(400).json({ message: "Bad request" });
-			}
+    if (req.method === "PATCH") {
+      if (!isMessageOwner)
+        return res.status(401).json({ error: "Unauthorized." });
 
-			directMessage = await db.directMessage.update({
-				where: {
-					id: directMessageId as string,
-				},
-				data: {
-					content,
-				},
-				include: {
-					member: {
-						include: {
-							profile: true,
-						},
-					},
-				},
-			});
-		}
+      directMessage = await db.directMessage.update({
+        where: {
+          id: directMessageId as string,
+        },
+        data: {
+          content,
+        },
+        include: {
+          member: {
+            include: {
+              profile: true,
+            },
+          },
+        },
+      });
+    }
 
-		// Emit the message to all clients in the channel
-		const updateKey = `chat:${conversationId}:messages:update`;
-		const CONVERSATION_MESSAGE_UPDATE_KEY = "CONVERSATION_MESSAGE_UPDATE";
+    const updateKey = `chat:${conversation.id}:messages:update`;
 
-		const payload = {
-			conversationId,
-			directMessage,
-		};
+    res?.socket?.server?.io?.emit(updateKey, directMessage);
 
-		publisher.publish(CONVERSATION_MESSAGE_UPDATE_KEY, JSON.stringify(payload));
-		// res?.socket?.server?.io.emit(updateKey, directMessage);
-
-		return res.status(200).json(directMessage);
-	} catch (error) {
-		console.error("[MESSAGE_ID] ERROR", error);
-		return res.status(500).json({ message: "Internal server error" });
-	}
+    return res.status(200).json(directMessage);
+  } catch (error: unknown) {
+    console.error(error);
+    return res.status(500).json({ error: "Internal Server Error." });
+  }
 }

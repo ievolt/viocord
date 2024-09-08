@@ -27,7 +27,7 @@ export const verifyJWT = async <T>(token: string): Promise<T> => {
       )
     ).payload as T;
   } catch (error) {
-    console.log("💥error in verifyJWT", error);
+    console.log("Error in verifyJWT", error);
     throw new Error("Your token has expired.");
   }
 };

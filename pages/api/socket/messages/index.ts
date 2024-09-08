@@ -1,103 +1,83 @@
-import { currentProfilePages } from "@/helpers/current-profile-pages";
+import { type NextApiRequest } from "next";
+
+import { currentProfilePages } from "@/lib/current-profile-pages";
 import { db } from "@/lib/db";
-import { publisher } from "@/lib/redis";
-import { NextApiResponseServerIo } from "@/types/server";
-import { NextApiRequest } from "next";
+import { type NextApiResponseServerIo } from "@/types/server";
 
 export default async function handler(
-	req: NextApiRequest,
-	res: NextApiResponseServerIo,
+  req: NextApiRequest,
+  res: NextApiResponseServerIo
 ) {
-	if (req.method !== "POST") {
-		return res.status(405).json({ message: "Method not allowed" });
-	}
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Method not allowed." });
 
-	try {
-		const profile = await currentProfilePages(req);
+  try {
+    const profile = await currentProfilePages(req);
+    const { content, fileUrl } = req.body;
+    const { serverId, channelId } = req.query;
 
-		if (!profile) {
-			return res.status(401).json({ error: "Unauthorized" });
-		}
+    if (!profile) return res.status(401).json({ error: "Unauthorized." });
+    if (!serverId)
+      return res.status(400).json({ error: "Server ID is missing." });
+    if (!channelId)
+      return res.status(400).json({ error: "Channel ID is missing." });
+    if (!content) return res.status(400).json({ error: "Content is missing." });
 
-		const { content, fileUrl } = req.body;
-		const { serverId, channelId } = req.query;
+    const server = await db.server.findFirst({
+      where: {
+        id: serverId as string,
+        members: {
+          some: {
+            profileId: profile.id,
+          },
+        },
+      },
+      include: {
+        members: true,
+      },
+    });
 
-		if (!serverId || !channelId) {
-			return res.status(400).json({ message: "Bad request" });
-		}
+    if (!server) return res.status(404).json({ message: "Server not found." });
 
-		if (!content && !fileUrl) {
-			return res.status(400).json({ message: "Missing content" });
-		}
+    const channel = await db.channel.findFirst({
+      where: {
+        id: channelId as string,
+        serverId: serverId as string,
+      },
+    });
 
-		const server = await db.server.findFirst({
-			where: {
-				id: serverId as string,
-				members: {
-					some: {
-						profileId: profile.id,
-					},
-				},
-			},
-			include: {
-				members: true,
-			},
-		});
+    if (!channel)
+      return res.status(404).json({ message: "Channel not found." });
 
-		if (!server) {
-			return res.status(404).json({ message: "Server not found" });
-		}
+    const member = server.members.find(
+      (member) => member.profileId === profile.id
+    );
 
-		const channel = await db.channel.findFirst({
-			where: {
-				id: channelId as string,
-				serverId: serverId as string,
-			},
-		});
+    if (!member) return res.status(404).json({ message: "Member not found." });
 
-		if (!channel) {
-			return res.status(404).json({ message: "Channel not found" });
-		}
+    const message = await db.message.create({
+      data: {
+        content,
+        fileUrl,
+        channelId: channelId as string,
+        memberId: member.id,
+      },
+      include: {
+        member: {
+          include: {
+            profile: true,
+          },
+        },
+      },
+    });
 
-		const member = server.members.find(
-			(member) => member.profileId === profile.id,
-		);
+    const channelKey = `chat:${channelId}:messages`;
 
-		if (!member) {
-			return res.status(404).json({ message: "Member not found" });
-		}
+    res?.socket?.server?.io?.emit(channelKey, message);
 
-		const message = await db.message.create({
-			data: {
-				content,
-				fileUrl,
-				channelId: channelId as string,
-				memberId: member.id,
-			},
-			include: {
-				member: {
-					include: {
-						profile: true,
-					},
-				},
-			},
-		});
-
-		// Emit the message to the server
-		const channelKey = `chat:${channelId}:messages`;
-		const CHANNEL_MESSAGE_NEW_KEY = "CHANNEL_MESSAGE_NEW";
-
-		const payload = {
-			channelId,
-			message,
-		};
-
-		publisher.publish(CHANNEL_MESSAGE_NEW_KEY, JSON.stringify(payload));
-		// res?.socket?.server?.io?.emit(channelKey, message);
-
-		return res.status(200).json(message);
-	} catch (error) {
-		console.error("[ERROR] pages/api/socket/messages.ts:", error);
-		return res.status(500).json({ message: "Internal server error" });
-	}
+    return res.status(200).json(message);
+  } catch (error: unknown) {
+    console.error("[MESSAGES_POST]: ", error);
+    return res.status(500).json({ message: "Internal Server Error." });
+  }
 }

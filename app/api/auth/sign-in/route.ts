@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       { exp: `${JWT_EXPIRES_IN}m` }
     );
 
-    const tokenMaxAge = parseInt(JWT_EXPIRES_IN!) * 60;
+    const tokenMaxAge = JWT_EXPIRES_IN * 60;
     const cookieOptions = {
       name: "token",
       value: token,

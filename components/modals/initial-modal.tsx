@@ -1,14 +1,9 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
+import createServerIcon from "@/public/create-server.svg";
 
-import ServerImageUpload from "@/components/server-image-upload";
 import { Button } from "@/components/ui/button";
+
 import {
   Dialog,
   DialogContent,
@@ -17,131 +12,62 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-
-const formSchema = z.object({
-  name: z.string().min(1, {
-    message: "Server name is required.",
-  }),
-  imageUrl: z.string().min(1, {
-    message: "Server image is required.",
-  }),
-});
+import { useModal } from "@/hooks/use-modal-store";
+import { ChevronRight } from "lucide-react";
+import Image from "next/image";
 
 export const InitialModal = () => {
-  const router = useRouter();
-  const [isMounted, setIsMounted] = useState(false);
+  const { onClose, onOpen } = useModal();
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      imageUrl: "",
-    },
-  });
-
-  const isLoading = form.formState.isSubmitting;
-
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    try {
-      await axios.post("/api/servers", values);
-
-      form.reset();
-      router.refresh();
-      window.location.reload();
-    } catch (error: unknown) {
-      console.error(error);
-    }
+  const handleClose = () => {
+    onClose();
   };
 
-  if (!isMounted) return null;
-
   return (
-    <Dialog open>
-      <DialogContent className="p-0 overflow-hidden" hideCloseIcon>
-        <DialogHeader className="pt-8 px-6">
-          <DialogTitle className="text-2xl text-center font-bold">
-            Create your server
+    <Dialog onOpenChange={handleClose} open>
+      <DialogContent className="bg-white text-black p-0 overflow-hidden">
+        <DialogHeader className="pt-6 px-6">
+          <DialogTitle className="text-2xl font-bold text-center">
+            Create a server
           </DialogTitle>
-
           <DialogDescription className="text-center text-zinc-500">
-            Give your server a personality with a name and an image. You can
-            always change it later.
+            Your server is where you and your friends hang out. Make yours and
+            start talking.
           </DialogDescription>
         </DialogHeader>
 
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-8"
-            autoCapitalize="off"
-            autoComplete="off"
+        <div className="px-6 py-3">
+          <button
+            onClick={() => onOpen("customizeServer")}
+            className="flex justify-center items-center w-full mt-2 hover:bg-gray-200 border-[1px] border-gray-200 rounded-md px-2 py-2"
           >
-            <div className="space-y-8 px-6">
-              <div className="flex items-center justify-center text-center">
-                <FormField
-                  control={form.control}
-                  name="imageUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                      <Input className="hidden" {...field} />
-                      </FormControl>
+            <Image
+              src={createServerIcon}
+              width={48}
+              height={48}
+              className="object-cover object-center rounded-xl"
+              alt="create-server"
+            />
+            <p className="ml-4 text-black text-md font-bold">Create My Own</p>
+            <ChevronRight className="ml-auto" />
+          </button>
+        </div>
 
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="uppercase text-xs font-bold text-zinc-500">
-                      Server name
-                    </FormLabel>
-
-                    <FormControl>
-                      <Input
-                        disabled={isLoading}
-                        aria-disabled={isLoading}
-                        className="dark:bg-zinc-300/10 bg-zinc-300/50 border-0 dark:text-white text-black"
-                        placeholder="Enter server name"
-                        {...field}
-                      />
-                    </FormControl>
-
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <DialogFooter className="px-6 py-4">
-              <Button
-                disabled={isLoading}
-                aria-disabled={isLoading}
-                variant="primary"
-              >
-                Create
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+        <DialogFooter className="px-6 py-4 bg-gray-100">
+          <div className="flex flex-1 justify-center items-center flex-col">
+            <p className="text-black text-xl font-semibold">
+              Have an invite already?
+            </p>
+            <Button
+              onClick={() => onOpen("joinServer")}
+              type="submit"
+              className="w-full mt-2 bg-zinc-500 hover:bg-zinc-600 text-white"
+              variant="default"
+            >
+              Join a Server
+            </Button>
+          </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

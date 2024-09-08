@@ -1,109 +1,90 @@
-import { currentProfilePages } from "@/helpers/current-profile-pages";
+import { type NextApiRequest } from "next";
+
+import { currentProfilePages } from "@/lib/current-profile-pages";
 import { db } from "@/lib/db";
-import { publisher } from "@/lib/redis";
-import { NextApiResponseServerIo } from "@/types/server";
-import { NextApiRequest } from "next";
+import { type NextApiResponseServerIo } from "@/types/server";
 
 export default async function handler(
-	req: NextApiRequest,
-	res: NextApiResponseServerIo,
+  req: NextApiRequest,
+  res: NextApiResponseServerIo
 ) {
-	if (req.method !== "POST") {
-		return res.status(405).json({ message: "Method not allowed" });
-	}
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Method not allowed." });
 
-	try {
-		const profile = await currentProfilePages(req);
+  try {
+    const profile = await currentProfilePages(req);
+    const { content, fileUrl } = req.body;
+    const { conversationId } = req.query;
 
-		if (!profile) {
-			return res.status(401).json({ error: "Unauthorized" });
-		}
+    if (!profile) return res.status(401).json({ error: "Unauthorized." });
+    if (!conversationId)
+      return res.status(400).json({ error: "Conversation ID is missing." });
 
-		const { content, fileUrl } = req.body;
-		const { conversationId } = req.query;
+    if (!content) return res.status(400).json({ error: "Content is missing." });
 
-		if (!conversationId) {
-			return res.status(400).json({ message: "Bad request" });
-		}
+    const conversation = await db.conversation.findFirst({
+      where: {
+        id: conversationId as string,
+        OR: [
+          {
+            memberOne: {
+              profileId: profile.id,
+            },
+          },
+          {
+            memberTwo: {
+              profileId: profile.id,
+            },
+          },
+        ],
+      },
+      include: {
+        memberOne: {
+          include: {
+            profile: true,
+          },
+        },
+        memberTwo: {
+          include: {
+            profile: true,
+          },
+        },
+      },
+    });
 
-		if (!content) {
-			return res.status(400).json({ message: "Missing content" });
-		}
+    if (!conversation)
+      return res.status(404).json({ message: "Conversation not found." });
 
-		const conversation = await db.conversation.findFirst({
-			where: {
-				id: conversationId as string,
-				OR: [
-					{
-						memberOne: {
-							profileId: profile.id,
-						},
-					},
-					{
-						memberTwo: {
-							profileId: profile.id,
-						},
-					},
-				],
-			},
-			include: {
-				memberOne: {
-					include: {
-						profile: true,
-					},
-				},
-				memberTwo: {
-					include: {
-						profile: true,
-					},
-				},
-			},
-		});
+    const member =
+      conversation.memberOne.profileId === profile.id
+        ? conversation.memberOne
+        : conversation.memberTwo;
 
-		if (!conversation) {
-			return res.status(404).json({ message: "Conversation not found" });
-		}
+    if (!member) return res.status(404).json({ message: "Member not found." });
 
-		const member =
-			conversation.memberOne.profileId === profile.id
-				? conversation.memberOne
-				: conversation.memberTwo;
+    const message = await db.directMessage.create({
+      data: {
+        content,
+        fileUrl,
+        conversationId: conversationId as string,
+        memberId: member.id,
+      },
+      include: {
+        member: {
+          include: {
+            profile: true,
+          },
+        },
+      },
+    });
 
-		if (!member) {
-			return res.status(404).json({ message: "Member not found" });
-		}
+    const channelKey = `chat:${conversationId}:messages`;
 
-		const message = await db.directMessage.create({
-			data: {
-				content,
-				fileUrl,
-				conversationId: conversationId as string,
-				memberId: member.id,
-			},
-			include: {
-				member: {
-					include: {
-						profile: true,
-					},
-				},
-			},
-		});
+    res?.socket?.server?.io?.emit(channelKey, message);
 
-		// Emit the message to the conversation
-		const messageKey = `chat:${conversationId}:messages`;
-		const CONVERSATION_MESSAGE_NEW_KEY = "CONVERSATION_MESSAGE_NEW";
-
-		const payload = {
-			message,
-			conversationId,
-		};
-
-		publisher.publish(CONVERSATION_MESSAGE_NEW_KEY, JSON.stringify(payload));
-		// res?.socket?.server?.io?.emit(messageKey, message);
-
-		return res.status(200).json(message);
-	} catch (error) {
-		console.error("[DIRECT_MESSAGE_POST", error);
-		return res.status(500).json({ message: "Internal server error" });
-	}
+    return res.status(200).json(message);
+  } catch (error: unknown) {
+    console.error("[DIRECT_MESSAGES_POST]: ", error);
+    return res.status(500).json({ message: "Internal Server Error." });
+  }
 }
