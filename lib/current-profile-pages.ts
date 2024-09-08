@@ -1,16 +1,27 @@
-import { getAuth } from "@clerk/nextjs/server";
+import { db } from "@/lib/db";
+import { verifyJWT } from "@/lib/token";
 
-import { db } from "./db";
-import { type NextApiRequest } from "next";
+import { NextApiRequest } from "next";
+import { parse } from "cookie";
 
 export const currentProfilePages = async (req: NextApiRequest) => {
-  const { userId } = getAuth(req);
+  const cookies = parse(req.headers.cookie || "");
+  const token = cookies.token;
 
-  if (!userId) return null;
+  if (!token) {
+    return null;
+  }
+
+  const { sub } = await verifyJWT<{ sub: string }>(token);
 
   const profile = await db.profile.findUnique({
     where: {
-      userId,
+      id: sub,
+    },
+
+    include: {
+      callsInitiated: true,
+      callsReceived: true,
     },
   });
 

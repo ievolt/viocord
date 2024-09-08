@@ -1,3 +1,5 @@
+import { boolean } from "zod";
+
 // This file is needed to support autocomplete for process.env
 export {};
 
@@ -7,10 +9,6 @@ declare global {
       // neon databse url
       DATABASE_URL: string;
 
-      // uploading api key and app id
-      UPLOADTHING_SECRET: string;
-      UPLOADTHING_APP_ID: string;
-
       // app base url
       NEXT_PUBLIC_BASE_URL: string;
 
@@ -18,6 +16,10 @@ declare global {
       LIVEKIT_API_KEY: string;
       LIVEKIT_API_SECRET: string;
       NEXT_PUBLIC_LIVEKIT_URL: string;
+
+      // JWT Configuration
+      JWT_SECRET_KEY: string;
+      JWT_EXPIRES_IN: number;
     }
   }
 }

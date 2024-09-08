@@ -3,11 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
-import { FileUpload } from "@/components/file-upload";
+import ServerImageUpload from "../server-image-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,6 +40,7 @@ const formSchema = z.object({
 export const EditServerModal = () => {
   const { isOpen, onClose, type, data } = useModal();
   const router = useRouter();
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
   const isModalOpen = isOpen && type === "editServer";
   const { server } = data;
@@ -107,10 +108,8 @@ export const EditServerModal = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <FileUpload
-                          endpoint="serverImage"
-                          value={field.value}
-                          onChange={field.onChange}
+                        <ServerImageUpload
+                          setUploadedImage={setUploadedImage}
                         />
                       </FormControl>
 

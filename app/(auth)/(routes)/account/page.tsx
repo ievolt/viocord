@@ -1,7 +1,5 @@
 "use client";
 
-import { UserProfile } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
 import { MoveLeft } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
@@ -18,19 +16,19 @@ const AccountPage = () => {
       >
         <MoveLeft className="h-5 w-5 group-hover:-translate-x-0.5 group-focus-visible:-translate-x-0.5 transition" />
         <Image
-          src="/logo.png"
-          alt="Discord Clone"
+          src="/logo/1.png"
+          alt="Viocord"
           height={18}
           width={18}
           className="group-hover:scale-[0.9] group-focus-visible:scale-[0.9]"
         />
         <span className="font-xs font-semibold">Go back</span>
       </Link>
-      <UserProfile
+      {/* <UserProfile
         appearance={{
           baseTheme: resolvedTheme === "dark" ? dark : undefined,
         }}
-      />
+      /> */}
     </div>
   );
 };

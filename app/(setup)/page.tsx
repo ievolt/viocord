@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { InitialModal } from "@/components/modals/initial-modal";
 import { db } from "@/lib/db";
 import { initialProfile } from "@/lib/initial-profile";
+import { AuthPageInvisible } from "@/lib/protect-page";
 
 const SetupPage = async () => {
   const profile = await initialProfile();
@@ -11,7 +12,7 @@ const SetupPage = async () => {
     where: {
       members: {
         some: {
-          profileId: profile.id,
+          profileId: profile?.id,
         },
       },
     },
@@ -19,7 +20,12 @@ const SetupPage = async () => {
 
   if (server) redirect(`/servers/${server.id}`);
 
-  return <InitialModal />;
+  return (
+    <>
+      <InitialModal />
+      <AuthPageInvisible />
+    </>
+  );
 };
 
 export default SetupPage;

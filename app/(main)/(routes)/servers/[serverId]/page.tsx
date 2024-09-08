@@ -1,4 +1,4 @@
-import { redirectToSignIn } from "@clerk/nextjs";
+import { redirectToSignIn } from "@/lib/reset-cookie";
 
 import { currentProfile } from "@/lib/current-profile";
 import { db } from "@/lib/db";
@@ -13,7 +13,7 @@ type ServerIdPageProps = {
 const ServerIdPage = async ({ params }: ServerIdPageProps) => {
   const profile = await currentProfile();
 
-  if (!profile) return redirectToSignIn();
+  if (!profile) return await redirectToSignIn();
 
   const server = await db.server.findUnique({
     where: {

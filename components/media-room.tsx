@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import useSession from "@/lib/useSession";
 import { LiveKitRoom, VideoConference } from "@livekit/components-react";
 import { Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -15,19 +15,16 @@ type MediaRoomProps = {
 };
 
 export const MediaRoom = ({ chatId, audio, video }: MediaRoomProps) => {
-  const { user } = useUser();
+  const { authUser } = useSession();
   const { resolvedTheme } = useTheme();
-
   const [token, setToken] = useState("");
 
   useEffect(() => {
-    if (!user?.firstName || !user?.lastName) return;
-
-    const name = `${user.firstName} ${user.lastName}`;
-
     (async () => {
       try {
-        const res = await fetch(`/api/livekit?room=${chatId}&username=${name}`);
+        const res = await fetch(
+          `/api/livekit?room=${chatId}&username=${authUser?.name}`
+        );
         const data = await res.json();
 
         setToken(data.token);
@@ -35,7 +32,7 @@ export const MediaRoom = ({ chatId, audio, video }: MediaRoomProps) => {
         console.error(error);
       }
     })();
-  }, [user?.firstName, user?.lastName, chatId]);
+  }, [authUser?.name, chatId]);
 
   if (token === "")
     return (

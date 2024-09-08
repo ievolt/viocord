@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useModal } from "@/hooks/use-modal-store";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/cn";
 
 import { ActionTooltip } from "../action-tooltip";
 import { UserAvatar } from "../user-avatar";
@@ -81,7 +81,6 @@ export const ChatItem = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" || e.keyCode === 27) {
-        console.log("Escape");
         setIsEditing(false);
       }
     };
@@ -192,7 +191,7 @@ export const ChatItem = ({
               className={cn(
                 "text-sm text-zinc-600 dark:text-zinc-300",
                 deleted &&
-                  "italic text-zinc-500 dark:text-zinc-400 text-sm mt-1",
+                  "italic text-zinc-500 dark:text-zinc-400 text-sm mt-1"
               )}
             >
               {content}{" "}

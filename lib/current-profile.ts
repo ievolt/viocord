@@ -1,15 +1,16 @@
-import { auth } from "@clerk/nextjs";
-
-import { db } from "./db";
+import { cookieAuth } from "@/lib/cookie-auth";
+import { db } from "@/lib/db";
 
 export const currentProfile = async () => {
-  const { userId } = auth();
+  const user = await cookieAuth();
 
-  if (!userId) return null;
+  if (!user) {
+    return null;
+  }
 
   const profile = await db.profile.findUnique({
     where: {
-      userId,
+      id: user.id,
     },
   });
 

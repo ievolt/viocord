@@ -2,11 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
-import { FileUpload } from "@/components/file-upload";
+import ServerImageUpload from "@/components/server-image-upload";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +26,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useModal } from "@/hooks/use-modal-store";
+import useSession from "@/lib/useSession";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const formSchema = z.object({
   name: z.string().min(1, {
@@ -39,13 +42,17 @@ const formSchema = z.object({
 export const CreateServerModal = () => {
   const { isOpen, onClose, type } = useModal();
   const router = useRouter();
+  const { authUser, requestLoading } = useSession();
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+
+  const fullName = authUser?.name;
 
   const isModalOpen = isOpen && type === "createServer";
 
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: "",
+      name: `${fullName}'s Server`,
       imageUrl: "",
     },
   });
@@ -57,8 +64,8 @@ export const CreateServerModal = () => {
       await axios.post("/api/servers", values);
 
       form.reset();
-      router.refresh();
       onClose();
+      router.refresh();
     } catch (error) {
       console.error(error);
     }
@@ -68,6 +75,22 @@ export const CreateServerModal = () => {
     form.reset();
     onClose();
   };
+
+  useEffect(() => {
+    if (requestLoading) {
+      return;
+    }
+
+    if (fullName) {
+      form.setValue("name", `${fullName}'s Server`);
+    }
+  }, [requestLoading]);
+
+  useEffect(() => {
+    if (uploadedImage) {
+      form.setValue("imageUrl", uploadedImage);
+    }
+  }, [uploadedImage]);
 
   return (
     <Dialog open={isModalOpen} onOpenChange={handleClose}>
@@ -83,6 +106,9 @@ export const CreateServerModal = () => {
           </DialogDescription>
         </DialogHeader>
 
+        <div className="flex items-center justify-center text-center">
+          <ServerImageUpload setUploadedImage={setUploadedImage} />
+        </div>
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -98,11 +124,7 @@ export const CreateServerModal = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <FileUpload
-                          endpoint="serverImage"
-                          value={field.value}
-                          onChange={field.onChange}
-                        />
+                        <Input className="hidden" {...field} />
                       </FormControl>
 
                       <FormMessage />

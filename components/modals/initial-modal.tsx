@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
-import { FileUpload } from "@/components/file-upload";
+import ServerImageUpload from "@/components/server-image-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -97,11 +97,7 @@ export const InitialModal = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <FileUpload
-                          endpoint="serverImage"
-                          value={field.value}
-                          onChange={field.onChange}
-                        />
+                      <Input className="hidden" {...field} />
                       </FormControl>
 
                       <FormMessage />

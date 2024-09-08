@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { db } from "@/lib/db";
 
 export const getOrCreateConversation = async (
   memberOneId: string,
@@ -15,16 +15,14 @@ export const getOrCreateConversation = async (
   return conversation;
 };
 
-const findConversation = async (memberOneId: string, memberTwoId: string) => {
+export const findConversation = async (
+  memberOneId: string,
+  memberTwoId: string,
+) => {
   try {
     return await db.conversation.findFirst({
       where: {
-        AND: [
-          {
-            memberOneId,
-            memberTwoId,
-          },
-        ],
+        AND: [{ memberOneId: memberOneId }, { memberTwoId: memberTwoId }],
       },
       include: {
         memberOne: {
@@ -39,20 +37,21 @@ const findConversation = async (memberOneId: string, memberTwoId: string) => {
         },
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("[findConversation] error: ", error);
     return null;
   }
 };
 
-const createNewConversation = async (
+export const createNewConversation = async (
   memberOneId: string,
   memberTwoId: string,
 ) => {
   try {
     return await db.conversation.create({
       data: {
-        memberOneId,
-        memberTwoId,
+        memberOneId: memberOneId,
+        memberTwoId: memberTwoId,
       },
       include: {
         memberOne: {
@@ -67,7 +66,8 @@ const createNewConversation = async (
         },
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("[createNewConversation] error: ", error);
     return null;
   }
 };

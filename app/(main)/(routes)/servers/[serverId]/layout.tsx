@@ -1,9 +1,9 @@
-import { redirectToSignIn } from "@clerk/nextjs";
 import { redirect } from "next/navigation";
 import type { PropsWithChildren } from "react";
 
 import { ServerSidebar } from "@/components/server/server-sidebar";
 import { currentProfile } from "@/lib/current-profile";
+import { redirectToSignIn } from "@/lib/reset-cookie";
 import { db } from "@/lib/db";
 
 const ServerIdLayout = async ({
@@ -16,7 +16,7 @@ const ServerIdLayout = async ({
 }>) => {
   const profile = await currentProfile();
 
-  if (!profile) return redirectToSignIn();
+  if (!profile) return await redirectToSignIn();
 
   const server = await db.server.findUnique({
     where: {

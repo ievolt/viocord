@@ -1,4 +1,3 @@
-import { redirectToSignIn } from "@clerk/nextjs";
 import { ChannelType } from "@prisma/client";
 import { redirect } from "next/navigation";
 
@@ -7,6 +6,7 @@ import { ChatInput } from "@/components/chat/chat-input";
 import { ChatMessages } from "@/components/chat/chat-messages";
 import { MediaRoom } from "@/components/media-room";
 import { currentProfile } from "@/lib/current-profile";
+import { redirectToSignIn } from "@/lib/reset-cookie";
 import { db } from "@/lib/db";
 
 type ChannelIdPageProps = {
@@ -19,7 +19,7 @@ type ChannelIdPageProps = {
 const ChannelIdPage = async ({ params }: ChannelIdPageProps) => {
   const profile = await currentProfile();
 
-  if (!profile) return redirectToSignIn();
+  if (!profile) return await redirectToSignIn();
 
   const channel = await db.channel.findUnique({
     where: {

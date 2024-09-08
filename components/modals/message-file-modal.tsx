@@ -7,7 +7,7 @@ import qs from "query-string";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
-import { FileUpload } from "@/components/file-upload";
+// import { FileUpload } from "@/components/file-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -101,11 +101,11 @@ export const MessageFileModal = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <FileUpload
+                        {/* <FileUpload
                           endpoint="messageFile"
                           value={field.value}
                           onChange={field.onChange}
-                        />
+                        /> */}
                       </FormControl>
 
                       <FormMessage />

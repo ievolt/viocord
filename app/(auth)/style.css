@@ -1,0 +1,15 @@
+.auth-bg-light {
+  background-image: url("../../public/bg-light.jpg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  width: 100%;
+}
+
+.auth-bg-dark {
+  background-image: url("../../public/bg-dark.jpg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  width: 100%;
+}

@@ -1,28 +1,36 @@
-import { currentUser, redirectToSignIn } from "@clerk/nextjs";
-
-import { db } from "./db";
+import { hash } from "bcryptjs";
+import { db } from "@/lib/db";
+import { cookieAuth } from "@/lib/cookie-auth";
 
 export const initialProfile = async () => {
-  const user = await currentUser();
+	const user = await cookieAuth();
+	if (!user) {
+		return null;
+	}
 
-  if (!user) return redirectToSignIn();
+	const profile = await db.profile.findUnique({
+		where: { id: user.id },
+	});
+	if (profile) {
+		return profile;
+	}
 
-  const profile = await db.profile.findUnique({
-    where: {
-      userId: user.id,
-    },
-  });
+	const hashedPassword = await hash("password", 12);
+	const colors = ["blue", "green", "gray", "red", "yellow"];
+	const imageUrl = `/pfp/discord${
+		colors[Math.floor(Math.random() * colors.length)]
+	}.png`;
 
-  if (profile) return profile;
-
-  const newProfile = await db.profile.create({
-    data: {
-      userId: user.id,
-      name: `${user.firstName} ${user.lastName}`,
-      imageUrl: user.imageUrl,
-      email: user.emailAddresses[0].emailAddress,
-    },
-  });
-
-  return newProfile;
+	const newProfile = await db.profile.create({
+		data: {
+			userId: user.id,
+			password: hashedPassword,
+			// name: fullName,
+			name: user.name,
+			// email: user.emailAddresses[0].emailAddress,
+			email: user.email,
+			imageUrl: imageUrl,
+		},
+	});
+	return newProfile;
 };

@@ -1,9 +1,8 @@
-import { redirectToSignIn } from "@clerk/nextjs";
-import { redirect } from "next/navigation";
-
-import { currentProfile } from "@/lib/current-profile";
 import { db } from "@/lib/db";
+import { currentProfile } from "@/lib/current-profile";
+import { redirectToSignIn } from "@/lib/reset-cookie";
 
+import { redirect } from "next/navigation";
 type InviteCodePageProps = {
   params: {
     inviteCode: string;
@@ -13,7 +12,7 @@ type InviteCodePageProps = {
 const InviteCodePage = async ({ params }: InviteCodePageProps) => {
   const profile = await currentProfile();
 
-  if (!profile) return redirectToSignIn();
+  if (!profile) return await redirectToSignIn();
 
   if (!params.inviteCode) redirect("/");
 
