@@ -15,7 +15,7 @@
 
 # production
 /build
-public/files
+public/file
 
 # misc
 .DS_Store
