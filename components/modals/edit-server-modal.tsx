@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
-import ServerImageUpload from "../server-image-upload";
+import { ServerImageUpload } from "../server-image-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

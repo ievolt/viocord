@@ -8,7 +8,7 @@ import { type ElementRef, Fragment, useRef } from "react";
 import { useChatQuery } from "@/hooks/use-chat-query";
 import { useChatScroll } from "@/hooks/use-chat-scroll";
 import { useChatSocket } from "@/hooks/use-chat-socket";
-import type { MessageWithMemberWithProfile } from "@/types";
+import type { MessageWithMemberWithProfile } from "@/types/server";
 
 import { ChatItem } from "./chat-item";
 import { ChatWelcome } from "./chat-welcome";
@@ -117,7 +117,7 @@ export const ChatMessages = ({
                 content={message.content}
                 fileUrl={message.fileUrl}
                 deleted={message.deleted}
-                timestamp={format(new Date(message.createdAt), DATE_FORMAT)}
+                timeStamp={format(new Date(message.createdAt), DATE_FORMAT)}
                 isUpdated={message.updatedAt !== message.createdAt}
                 socketUrl={socketUrl}
                 socketQuery={socketQuery}

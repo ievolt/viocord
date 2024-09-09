@@ -12,6 +12,7 @@ import { useParams, useRouter } from "next/navigation";
 import { cn } from "@/utils/cn";
 
 import { UserAvatar } from "../user-avatar";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 
 type ServerMemberProps = {
   member: Member & { profile: Profile };
@@ -36,6 +37,8 @@ export const ServerMember = ({ member, server }: ServerMemberProps) => {
     router.push(`/servers/${params?.serverId}/conversations/${member.id}`);
   };
 
+  const { isUserOnline } = useOnlineStatus(member.profile);
+
   return (
     <button
       onClick={onClick}
@@ -47,6 +50,7 @@ export const ServerMember = ({ member, server }: ServerMemberProps) => {
       <UserAvatar
         src={member.profile.imageUrl}
         alt={member.profile.name}
+        isOnline={isUserOnline}
         className="h-8 w-8 md:h-8 md:w-8"
       />
       <p

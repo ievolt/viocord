@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 import { useSocket } from "@/components/providers/socket-provider";
 import type { Member, Message, Profile } from "@prisma/client";
-import { MessageWithMemberWithProfile } from "@/types";
+import { MessageWithMemberWithProfile } from "@/types/server";
 
 type ChatSocketProps = {
   addKey: string;

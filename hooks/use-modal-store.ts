@@ -1,20 +1,24 @@
 import type { Channel, ChannelType, Server } from "@prisma/client";
+import { CallData } from "@/types/call";
+import { MemberWithProfile } from "@/types/server";
 import { create } from "zustand";
 
 export type ModalType =
-  | "createServer"
-  | "joinServer"
-  | "customizeServer"
-  | "invite"
-  | "editServer"
-  | "members"
   | "createChannel"
-  | "leaveServer"
-  | "deleteServer"
+  | "createServer"
+  | "customizeServer"
+  | "deleteMessage"
   | "deleteChannel"
+  | "deleteServer"
   | "editChannel"
+  | "editServer"
+  | "invite"
+  | "leaveServer"
+  | "members"
   | "messageFile"
-  | "deleteMessage";
+  | "incomingCall"
+  | "outgoingCall"
+  | "joinServer";
 
 type ModalData = {
   server?: Server;
@@ -22,6 +26,8 @@ type ModalData = {
   channelType?: ChannelType;
   apiUrl?: string;
   query?: Record<string, any>;
+  callData?: CallData;
+  callee?: MemberWithProfile;
 };
 
 type ModalStore = {

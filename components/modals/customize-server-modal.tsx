@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "../ui/form";
 
-import ServerImageUpload from "@/components/server-image-upload";
+import { ServerImageUpload } from "@/components/server-image-upload";
 
 import {
   Dialog,

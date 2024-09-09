@@ -2,10 +2,11 @@
 
 import { type ChannelType, MemberRole } from "@prisma/client";
 import { Plus, Settings } from "lucide-react";
+import { useMemo } from "react";
 
 import { ActionTooltip } from "@/components/action-tooltip";
 import { useModal } from "@/hooks/use-modal-store";
-import type { ServerWithMembersWithProfiles } from "@/types";
+import type { ServerWithMembersWithProfiles } from "@/types/server";
 
 type ServerSectionProps = {
   label: string;
@@ -23,12 +24,33 @@ export const ServerSection = ({
   server,
 }: ServerSectionProps) => {
   const { onOpen } = useModal();
+
+  const numberOfMembersOnline = useMemo(() => {
+    if (!server) return 0;
+
+    return server.members.filter((member) => member.profile.isOnline).length;
+  }, [server]);
+
   return (
     <div className="flex items-center justify-between py-2">
-      <p className="text-xs uppercase font-semibold text-zinc-500 dark:text-zinc-400">
-        {label}
-      </p>
-
+      <div className="flex justify-between items-center gap-2">
+        <p className="text-xs uppercase font-semibold  text-zinc-500 dark:text-zinc-400">
+          {label}
+        </p>
+        {sectionType === "members" && numberOfMembersOnline > 0 && (
+          <div
+            className="
+          flex items-center justify-center
+          bg-green-200 dark:bg-green-600
+          rounded-full px-2 py-1
+        "
+          >
+            <span className="text-[0.5rem] uppercase font-semibold text-green-500 dark:text-green-100">
+              Online: {numberOfMembersOnline}
+            </span>
+          </div>
+        )}
+      </div>
       {role !== MemberRole.GUEST && sectionType === "channels" && (
         <ActionTooltip label="Create Channel" side="top">
           <button
@@ -39,7 +61,6 @@ export const ServerSection = ({
           </button>
         </ActionTooltip>
       )}
-
       {role === MemberRole.ADMIN && sectionType === "members" && (
         <ActionTooltip label="Manage Members" side="top">
           <button

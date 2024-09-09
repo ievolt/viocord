@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/hooks/use-modal-store";
-import type { ServerWithMembersWithProfiles } from "@/types";
+import type { ServerWithMembersWithProfiles } from "@/types/server";
 
 type ServerHeaderProps = {
   server: ServerWithMembersWithProfiles;

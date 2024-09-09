@@ -14,6 +14,9 @@ import { InviteModal } from "@/components/modals/invite-modal";
 import { LeaveServerModal } from "@/components/modals/leave-server-modal";
 import { MembersModal } from "@/components/modals/members-modal";
 import { MessageFileModal } from "@/components/modals/message-file-modal";
+import { IncomingCallModal } from "@/components/modals/incoming-call-modal";
+import { OutgoingCallModal } from "@/components/modals/outgoing-call-modal";
+import { JoinServerModal } from "@/components/modals/join-server-modal";
 
 export const ModalProvider = () => {
   const [isMounted, setIsMounted] = useState(false);
@@ -36,6 +39,9 @@ export const ModalProvider = () => {
       <LeaveServerModal />
       <MembersModal />
       <MessageFileModal />
+      <IncomingCallModal />
+      <OutgoingCallModal />
+      <JoinServerModal />
     </>
   );
 };

@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 
 import { NavigationAction } from "./navigation-action";
 import { NavigationItem } from "./navigation-item";
+import { UserProfile } from "../user-profile";
 
 export const NavigationSidebar = async () => {
   const profile = await currentProfile();
@@ -59,6 +60,7 @@ export const NavigationSidebar = async () => {
 
       <div className="pb-3 mt-auto flex items-center flex-col gap-y-4">
         <ModeToggle align="start" side="top" />
+        <UserProfile />
         {/* <SignedIn>
           <div className="hidden md:block">
             <UserButton />

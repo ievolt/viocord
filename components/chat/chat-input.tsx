@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { useModal } from "@/hooks/use-modal-store";
 
 import { EmojiPicker } from "../emoji-picker";
+import { useEffect } from "react";
 
 type ChatInputProps = {
   apiUrl: string;
@@ -28,6 +29,10 @@ const formSchema = z.object({
 export const ChatInput = ({ apiUrl, query, name, type }: ChatInputProps) => {
   const { onOpen } = useModal();
   const router = useRouter();
+
+  useEffect(() => {
+    document.getElementById("chat-input")?.focus();
+  });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -49,7 +54,6 @@ export const ChatInput = ({ apiUrl, query, name, type }: ChatInputProps) => {
 
       form.reset();
       router.refresh();
-      document.getElementById("chat-input")?.focus();
     } catch (error: unknown) {
       console.error(error);
     }
@@ -76,6 +80,7 @@ export const ChatInput = ({ apiUrl, query, name, type }: ChatInputProps) => {
 
                   <Input
                     id="chat-input"
+                    autoComplete="off"
                     disabled={isLoading}
                     aria-disabled={isLoading}
                     className="px-14 py-6 bg-zinc-200/90 dark:bg-zinc-700/75 border-none border-0 focus-visible:ring-offset-0 text-zinc-600 dark:text-zinc-200"
